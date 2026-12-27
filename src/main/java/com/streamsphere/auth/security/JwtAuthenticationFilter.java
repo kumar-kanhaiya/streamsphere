@@ -1,12 +1,16 @@
 package com.streamsphere.auth.security;
 
+import com.streamsphere.auth.service.CustomUserDetailsService;
 import com.streamsphere.auth.service.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -17,10 +21,11 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final CustomUserDetailsService userDetailsService;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
-        this.jwtService = jwtService;
-    }
+//    public JwtAuthenticationFilter(JwtService jwtService) {
+//        this.jwtService = jwtService;
+//    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -37,8 +42,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String jwt = authHeader.substring(7);
         String email = jwtService.generateEmailFromToken(jwt);
 
-        if(email != null && SecurityContextHolder.getContext().getAuthentication() == null){
+        if(email != null && SecurityContextHolder.getContext()
+                .getAuthentication() == null){
+            UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
+            if(jwtService.verifyJwtToken(jwt,userDetails)){
+                UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(
+                        userDetails,
+                        null,
+                        userDetails.getAuthorities()
+                );
+
+                token.setDetails(
+                        new WebAuthenticationDetailsSource()
+                                .buildDetails(request)
+                );
+
+                SecurityContextHolder.getContext().setAuthentication(token);
+
+            }
+            filterChain.doFilter(request,response);
         }
 
     }

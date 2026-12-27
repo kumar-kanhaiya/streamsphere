@@ -56,16 +56,5 @@ public class User {
 
     @Column(name = "updated_at")
     private LocalDateTime updated_at;
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public Role getRole() {
-        return role;
-    }
+    
 }
